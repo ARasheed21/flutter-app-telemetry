@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_push_firebase/app_push_firebase.dart';
 import 'package:app_telemetry_firebase/app_telemetry_firebase.dart';
 import 'package:flutter/material.dart';
 
@@ -16,14 +19,16 @@ Future<void> main() async {
     crashReports: true,
     analytics: true,
   );
-  runApp(ExampleApp(telemetry));
+  final PushMessages push = await startFirebasePush();
+  runApp(ExampleApp(telemetry, push));
 }
 
-/// One button for each kind of report.
+/// One button for each kind of report, and one for push messages.
 class ExampleApp extends StatefulWidget {
-  const ExampleApp(this.telemetry, {super.key});
+  const ExampleApp(this.telemetry, this.push, {super.key});
 
   final Telemetry telemetry;
+  final PushMessages push;
 
   @override
   State<ExampleApp> createState() => _ExampleAppState();
@@ -32,6 +37,8 @@ class ExampleApp extends StatefulWidget {
 class _ExampleAppState extends State<ExampleApp> {
   int _times = 0;
   bool _on = true;
+  String _pushState = 'Off';
+  late final List<StreamSubscription<Object>> _subscriptions;
 
   Telemetry get _telemetry => widget.telemetry;
 
@@ -39,6 +46,33 @@ class _ExampleAppState extends State<ExampleApp> {
   void initState() {
     super.initState();
     _telemetry.screen('/');
+    final PushMessages push = widget.push;
+    // A real app sends the address to its backend, and opens a page for a tap.
+    _subscriptions = <StreamSubscription<Object>>[
+      push.addresses.listen((String address) => _show('Address: $address')),
+      push.arrived.listen((PushMessage m) => _show('Arrived: ${m.title}')),
+      push.opened.listen((PushMessage m) => _show('Tapped: ${m.title}')),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final StreamSubscription<Object> subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    super.dispose();
+  }
+
+  void _show(String state) => setState(() => _pushState = state);
+
+  Future<void> _turnOnPush() async {
+    final PushPermission permission = await widget.push.askPermission();
+    if (permission != PushPermission.allowed) {
+      if (mounted) _show('Permission: ${permission.name}');
+      return;
+    }
+    final bool worked = await widget.push.register();
+    if (mounted && !worked) _show('Google could not be reached');
   }
 
   Future<void> _switch(bool on) async {
@@ -73,6 +107,11 @@ class _ExampleAppState extends State<ExampleApp> {
           ListTile(
             title: const Text('Report a handled error'),
             onTap: _handledError,
+          ),
+          ListTile(
+            title: const Text('Turn on push messages'),
+            subtitle: SelectableText(_pushState),
+            onTap: _turnOnPush,
           ),
           ListTile(
             title: const Text('Crash'),

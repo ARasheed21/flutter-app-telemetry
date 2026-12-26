@@ -24,6 +24,12 @@ jobs:
         working-directory: app_telemetry
       - run: flutter pub get && dart format --set-exit-if-changed --output=none . && dart analyze && flutter test
         working-directory: app_telemetry_firebase
+      - run: flutter pub get && dart format --set-exit-if-changed --output=none . && dart analyze && flutter test
+        working-directory: app_push_firebase
+      - name: A project can take push or telemetry without the other
+        run: |
+          if grep -E "^  (app_telemetry|firebase_analytics|firebase_crashlytics)" app_push_firebase/pubspec.lock; then exit 1; fi
+          if grep -E "^  (app_push|firebase_messaging)" app_telemetry_firebase/pubspec.lock; then exit 1; fi
       - run: flutter pub get && flutter test
         working-directory: app_telemetry_firebase/example
 
@@ -51,12 +57,13 @@ jobs:
         run: |
           cp ../../tool/fake-google-services.json android/app/google-services.json
           flutter build apk --release --obfuscate --split-debug-info=build/symbols
-      - name: No advertising id, and nothing is collected by default
+      - name: No advertising id, and nothing is collected or registered by default
         working-directory: app_telemetry_firebase/example
         run: |
           aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2
           manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-release.apk)
-          ! grep -q "permission.AD_ID" <<<"$manifest"
-          for flag in firebase_crashlytics_collection_enabled firebase_analytics_collection_enabled google_analytics_adid_collection_enabled; do
+          if grep "permission.AD_ID" <<<"$manifest"; then exit 1; fi
+          for flag in firebase_crashlytics_collection_enabled firebase_analytics_collection_enabled google_analytics_adid_collection_enabled firebase_messaging_auto_init_enabled; do
             grep -A2 "$flag" <<<"$manifest" | grep -q "=false"
           done
+          grep -A2 firebase_messaging_installation_id_enabled <<<"$manifest" | grep -q "=true"

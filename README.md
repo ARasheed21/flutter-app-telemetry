@@ -1,15 +1,18 @@
 # flutter-app-telemetry
 
-Crash reports and analytics for Flutter apps: set up once, used by every project through one small contract.
+Crash reports, analytics and push messages for Flutter apps: set up once, used by every project through small contracts.
 
 | Package | What it is |
 | --- | --- |
 | `app_telemetry` | The contract and its rules, in pure Dart without dependencies |
 | `app_telemetry_firebase` | Firebase Crashlytics and Google Analytics behind it, started with one call |
+| `app_push_firebase` | Push messages through Firebase Cloud Messaging, started with one call |
 
-A project calls `Reporter` and `Analytics`. A service implements `CrashSink` or `AnalyticsSink`. `Telemetry` connects the two, so another service never changes the code of a project.
+Push and telemetry do not depend on each other. Take one of them, or both.
 
-## Add it to a project
+With telemetry, a project calls `Reporter` and `Analytics`. A service implements `CrashSink` or `AnalyticsSink`. `Telemetry` connects the two, so another service never changes the code of a project.
+
+## Add telemetry to a project
 
 1. Add the package. A pure Dart package of the project can use `app_telemetry` in the same way, with the **same `ref`**.
 
@@ -19,7 +22,7 @@ A project calls `Reporter` and `Analytics`. A service implements `CrashSink` or 
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_telemetry_firebase
-         ref: v0.1.0
+         ref: v0.2.0
    ```
 
 2. Create a Firebase project with Google Analytics, add the Android app and put its `google-services.json` into `android/app/`. In a public repository, keep it out of git.
@@ -86,7 +89,56 @@ A project calls `Reporter` and `Analytics`. A service implements `CrashSink` or 
 
 The [example](app_telemetry_firebase/example) shows all of this, with a button for each kind of report. To check a new Firebase project with it, add an app `com.example.telemetry_example` there.
 
-## What it guarantees
+## Add push messages to a project
+
+1. Add the package. A project that has telemetry too may use another `ref` there.
+
+   ```yaml
+   dependencies:
+     app_push_firebase:
+       git:
+         url: https://github.com/ARasheed21/flutter-app-telemetry
+         path: app_push_firebase
+         ref: v0.2.0
+   ```
+
+2. Do steps 2 and 3 of telemetry, if the project has not done them. Push alone needs only the plugin `com.google.gms.google-services`.
+
+3. Copy the four `messaging` entries from the [example's manifest](app_telemetry_firebase/example/android/app/src/main/AndroidManifest.xml), the [icon](app_telemetry_firebase/example/android/app/src/main/res/drawable/ic_notification.xml) and the channel in [`MainActivity`](app_telemetry_firebase/example/android/app/src/main/kotlin/com/example/telemetry_example/MainActivity.kt). Android shows the name of the channel in its settings. With them, Google learns nothing about a phone before `register()`.
+
+4. Start it in `main()`, after telemetry if there is any:
+
+   ```dart
+   final PushMessages push = await startFirebasePush();
+   ```
+
+5. Listen, and register when the customer agrees:
+
+   ```dart
+   push.addresses.listen(backend.sendMessagesTo);
+   push.opened.listen((message) => router.go(pageFor(message.data)));
+   push.arrived.listen(showInTheApp); // Android shows nothing while the app is open
+
+   // Ask when the customer sees what the messages are good for, not at the first start.
+   if (await push.askPermission() == PushPermission.allowed) await push.register();
+   ```
+
+   At every later start, call `register()` if `permission()` is `allowed`. After a logout, call `unregister()`, and again at the next start if it returned `false`.
+
+6. The backend sends with the [HTTP v1 API](https://firebase.google.com/docs/cloud-messaging/send/v1-api) to the field `fid`. The address is a Firebase installation id, not a registration token.
+
+It guarantees that:
+
+- **No tap is lost or told twice**, also the one that started the app. Taps wait until the project listens.
+- **A message that arrives is told once.** `firebase_messaging` 17.0 can repeat one.
+- **It does not disturb the app.** Nothing throws. Without Firebase the permission is `unavailable`, and a start that takes over three seconds is given up.
+- **A login right after a logout wins**, because calls reach Google in order.
+
+`package:app_push_firebase/testing.dart` has `FakePushMessages`, with which a test sends messages and taps.
+
+All Firebase packages of an app share one `firebase_core`, and this package needs 5.1 or a later 5. If versions do not fit, `pub get` stops with an explanation.
+
+## What telemetry guarantees
 
 - **It does not disturb the app.** Nothing throws into the app or makes a tap wait. Without Firebase, the app starts after at most a few seconds and works.
 - **Only valid events are sent.** Names have up to 40 small letters, digits and `_`, an event has up to 25 values, and text is cut at 100 characters. A wrong event stops development with an assertion and is dropped in a release.
@@ -99,7 +151,7 @@ The [example](app_telemetry_firebase/example) shows all of this, with a button f
 
 It cannot know that a person's name is in a free text. Keep such text out of events and steps.
 
-## Tests of a project
+## Tests of a project with telemetry
 
 `package:app_telemetry/testing.dart`, also as `package:app_telemetry_firebase/testing.dart`, has `RecordingAnalytics` for code that takes `Analytics`, and a recording sink for each service.
 
@@ -107,5 +159,5 @@ It cannot know that a person's name is in a free text. Keep such text out of eve
 
 Run `tool/use_local.sh` once, so that the packages use each other from this folder. For a release:
 
-1. Set the new version in both `pubspec.yaml` files, in the `ref` of `app_telemetry_firebase` and in this README.
-2. Merge, then tag that commit with the same version, such as `v0.1.0`.
+1. Set the new version in the three `pubspec.yaml` files, in the `ref` of `app_telemetry_firebase` and in this README. All packages share one version. Write in each `CHANGELOG.md` what changed for that package, or that nothing did.
+2. Merge, then tag that commit with the same version, such as `v0.2.0`.
