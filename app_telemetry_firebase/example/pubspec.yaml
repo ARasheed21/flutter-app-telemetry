@@ -1,0 +1,23 @@
+name: telemetry_example
+description: Shows and checks the setup of app_telemetry_firebase.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  app_telemetry_firebase:
+    path: ..
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  app_telemetry:
+    path: ../../app_telemetry
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

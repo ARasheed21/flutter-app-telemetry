@@ -27,11 +27,11 @@ final class Telemetry implements Reporter, Analytics {
     String? Function(Object error)? describeError,
     Duration patience = const Duration(seconds: 5),
     Reporter console = const ConsoleReporter(),
-  })  : _crashSink = crashSink,
-        _analyticsSink = analyticsSink,
-        _describeError = describeError,
-        _patience = patience,
-        _console = console {
+  }) : _crashSink = crashSink,
+       _analyticsSink = analyticsSink,
+       _describeError = describeError,
+       _patience = patience,
+       _console = console {
     unawaited(setEnabled(crashReports: crashReports, analytics: analytics));
   }
 
@@ -128,13 +128,13 @@ final class Telemetry implements Reporter, Analytics {
       _toAnalytics((AnalyticsSink sink) => sink.screen(_cut(name)));
 
   void _addStep(String text, Map<String, Object?> context) => _toCrashes(
-        (CrashSink sink) => sink.addStep(
-          <String>[
-            PrivateData.clean(text),
-            if (context.isNotEmpty) PrivateData.describe(context),
-          ].join(' '),
-        ),
-      );
+    (CrashSink sink) => sink.addStep(
+      <String>[
+        PrivateData.clean(text),
+        if (context.isNotEmpty) PrivateData.describe(context),
+      ].join(' '),
+    ),
+  );
 
   void _record(Object error, StackTrace? stackTrace, {required bool fatal}) =>
       _toCrashes(

@@ -1,0 +1,28 @@
+name: app_telemetry_firebase
+description: Firebase Crashlytics and Google Analytics behind the app_telemetry contract, started with one call.
+version: 0.1.0
+publish_to: none
+repository: https://github.com/ARasheed21/flutter-app-telemetry
+
+environment:
+  sdk: ^3.7.0
+  flutter: '>=3.29.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The tag of this release, not a path: a project that also depends on
+  # app_telemetry could not resolve the two otherwise.
+  app_telemetry:
+    git:
+      url: https://github.com/ARasheed21/flutter-app-telemetry
+      path: app_telemetry
+      ref: v0.1.0
+  firebase_analytics: ^13.0.1
+  firebase_core: ^5.1.0
+  firebase_crashlytics: ^6.0.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

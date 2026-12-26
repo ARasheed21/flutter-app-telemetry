@@ -28,8 +28,7 @@ final class _BadSink implements CrashSink, AnalyticsSink {
     String error,
     StackTrace? stackTrace, {
     required bool fatal,
-  }) =>
-      answer();
+  }) => answer();
   @override
   Future<void> send(String name, Map<String, Object> parameters) => answer();
   @override
@@ -45,26 +44,28 @@ void main() {
     bool crashReports = true,
     bool analyticsOn = true,
     String? Function(Object error)? describeError,
-  }) =>
-      Telemetry(
-        crashSink: crashes = RecordingCrashSink(),
-        analyticsSink: analytics = RecordingAnalyticsSink(),
-        crashReports: crashReports,
-        analytics: analyticsOn,
-        describeError: describeError,
-        console: const NoReporter(),
-      );
+  }) => Telemetry(
+    crashSink: crashes = RecordingCrashSink(),
+    analyticsSink: analytics = RecordingAnalyticsSink(),
+    crashReports: crashReports,
+    analytics: analyticsOn,
+    describeError: describeError,
+    console: const NoReporter(),
+  );
 
   setUp(() => telemetry = make());
 
   group('events', () {
     test('arrive with their name and values', () async {
-      telemetry
-          .track(const _Event('view_item', {'item_id': 'a', 'price': 2.5}));
+      telemetry.track(
+        const _Event('view_item', {'item_id': 'a', 'price': 2.5}),
+      );
       await telemetry.idle;
       expect(analytics.events.single.name, 'view_item');
-      expect(
-          analytics.events.single.parameters, {'item_id': 'a', 'price': 2.5});
+      expect(analytics.events.single.parameters, {
+        'item_id': 'a',
+        'price': 2.5,
+      });
     });
 
     for (final (String why, AnalyticsEvent event) in <(String, AnalyticsEvent)>[
@@ -163,8 +164,9 @@ void main() {
 
     test('are described by the project where it knows them', () async {
       telemetry = make(
-        describeError: (Object e) =>
-            e is _SaveException ? 'Save failed (5) for a@b.co' : null,
+        describeError:
+            (Object e) =>
+                e is _SaveException ? 'Save failed (5) for a@b.co' : null,
       );
       telemetry
         ..recordError(_SaveException())
@@ -226,7 +228,9 @@ void main() {
       );
       await telemetry.idle;
       expect(
-          crashes.steps.single, 'info x {order: {units: 2}, lines: [{n: 1}]}');
+        crashes.steps.single,
+        'info x {order: {units: 2}, lines: [{n: 1}]}',
+      );
     });
 
     test('the context of an error is a step before it', () async {

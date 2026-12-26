@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+      # A release names app_telemetry by its tag. While working on both, the one
+      # beside it counts.
+      - name: Use the packages of this commit
+        run: tool/use_local.sh
+      - run: dart pub get && dart format --set-exit-if-changed --output=none . && dart analyze && dart test
+        working-directory: app_telemetry
+      - run: flutter pub get && dart format --set-exit-if-changed --output=none . && dart analyze && flutter test
+        working-directory: app_telemetry_firebase
+      - run: flutter pub get && flutter test
+        working-directory: app_telemetry_firebase/example
+
+  # The whole Android setup, once with Firebase and once without.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+      - run: tool/use_local.sh
+      - name: Build without Firebase
+        working-directory: app_telemetry_firebase/example
+        run: flutter build apk --debug
+      - name: Build a release with a made-up Firebase project
+        working-directory: app_telemetry_firebase/example
+        run: |
+          cp ../../tool/fake-google-services.json android/app/google-services.json
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols
+      - name: No advertising id, and nothing is collected by default
+        working-directory: app_telemetry_firebase/example
+        run: |
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2
+          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-release.apk)
+          ! grep -q "permission.AD_ID" <<<"$manifest"
+          for flag in firebase_crashlytics_collection_enabled firebase_analytics_collection_enabled google_analytics_adid_collection_enabled; do
+            grep -A2 "$flag" <<<"$manifest" | grep -q "=false"
+          done

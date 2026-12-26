@@ -20,10 +20,11 @@ List<String> _printed(void Function() run) {
 }
 
 void main() {
-  void use(Reporter reporter) => reporter
-    ..log(AppLogLevel.debug, 'http')
-    ..log(AppLogLevel.info, 'login', context: {'email': 'a@b.co', 'try': 1})
-    ..recordError(_SaveException(), context: {'phone': '0100'});
+  void use(Reporter reporter) =>
+      reporter
+        ..log(AppLogLevel.debug, 'http')
+        ..log(AppLogLevel.info, 'login', context: {'email': 'a@b.co', 'try': 1})
+        ..recordError(_SaveException(), context: {'phone': '0100'});
 
   test('shows everything while developing', () {
     final String all = _printed(() => use(const ConsoleReporter())).join();

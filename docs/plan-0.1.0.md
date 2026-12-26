@@ -25,8 +25,8 @@
 
 ## Tasks
 
-- [ ] 1. Contract, `Telemetry` and its rules (`app_telemetry`)
-- [ ] 2. Recording sinks for tests (`package:app_telemetry/testing.dart`)
-- [ ] 3. `startFirebaseTelemetry`, uncaught errors, `ScreenTracker` (`app_telemetry_firebase`)
-- [ ] 4. Example app, README, CI
+- [x] 1. Contract, `Telemetry` and its rules (`app_telemetry`)
+- [x] 2. Recording sinks for tests (`package:app_telemetry/testing.dart`)
+- [x] 3. `startFirebaseTelemetry`, uncaught errors, `ScreenTracker` (`app_telemetry_firebase`)
+- [x] 4. Example app, README, CI
 - [ ] 5. Review, then tag `v0.1.0`
