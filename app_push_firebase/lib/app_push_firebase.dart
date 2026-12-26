@@ -2,5 +2,6 @@
 /// [startFirebasePush].
 library;
 
+export 'src/no_push_messages.dart';
 export 'src/push_messages.dart';
 export 'src/start.dart' show startFirebasePush;
