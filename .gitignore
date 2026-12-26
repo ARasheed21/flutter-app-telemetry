@@ -1,0 +1,10 @@
+.dart_tool/
+build/
+coverage/
+pubspec_overrides.yaml
+.idea/
+*.iml
+.flutter-plugins-dependencies
+google-services.json
+app_telemetry/pubspec.lock
+app_telemetry_firebase/pubspec.lock

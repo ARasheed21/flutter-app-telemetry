@@ -1,0 +1,12 @@
+name: app_telemetry
+description: One small contract for crash reports and analytics, independent of the service behind it.
+version: 0.1.0
+publish_to: none
+repository: https://github.com/ARasheed21/flutter-app-telemetry
+
+environment:
+  sdk: ^3.6.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
