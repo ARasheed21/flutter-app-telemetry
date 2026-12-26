@@ -41,6 +41,7 @@ Future<Telemetry> startTelemetry({
   required bool analytics,
   String? Function(Object error)? describeError,
   Duration patience = const Duration(seconds: 3),
+  bool isRelease = !kDebugMode,
   Reporter console =
       kDebugMode ? const ConsoleReporter() : const ConsoleReporter.release(),
 }) async {
@@ -58,15 +59,26 @@ Future<Telemetry> startTelemetry({
     describeError: describeError,
     console: console,
   );
-  if (sinks != null) _reportUncaught(telemetry, console);
+  if (sinks != null) _reportUncaught(telemetry, console, isRelease: isRelease);
   await telemetry.idle.timeout(patience, onTimeout: () {});
   return telemetry;
 }
 
-void _reportUncaught(Telemetry telemetry, Reporter console) {
+void _reportUncaught(
+  Telemetry telemetry,
+  Reporter console, {
+  required bool isRelease,
+}) {
   final FlutterExceptionHandler? flutterBefore = FlutterError.onError;
   FlutterError.onError = (FlutterErrorDetails details) {
-    flutterBefore?.call(details);
+    // Flutter's own handler prints the whole text, also in a release.
+    if (isRelease && flutterBefore == FlutterError.presentError) {
+      if (!details.silent) {
+        console.recordError(details.exception, stackTrace: details.stack);
+      }
+    } else {
+      flutterBefore?.call(details);
+    }
     // Silent ones are expected, such as a photo without a connection.
     if (!details.silent) {
       telemetry.recordUncaught(details.exception, details.stack);

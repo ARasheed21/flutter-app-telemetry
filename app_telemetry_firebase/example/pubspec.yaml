@@ -13,8 +13,6 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
-  app_telemetry:
-    path: ../../app_telemetry
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:ui' show ErrorCallback;
 
-import 'package:app_telemetry/testing.dart';
 import 'package:app_telemetry_firebase/app_telemetry_firebase.dart';
 import 'package:app_telemetry_firebase/src/start.dart';
+import 'package:app_telemetry_firebase/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,11 +27,14 @@ void main() {
   Future<Telemetry> start({
     Future<Sinks> Function()? connect,
     bool crashReports = true,
+    bool isRelease = false,
+    Reporter console = const NoReporter(),
   }) => startTelemetry(
     connect: connect ?? () async => (crashes: crashes, analytics: analytics),
     crashReports: crashReports,
     analytics: true,
-    console: const NoReporter(),
+    isRelease: isRelease,
+    console: console,
     patience: const Duration(milliseconds: 20),
   );
 
@@ -54,6 +57,29 @@ void main() {
     expect(seen, [error]);
     expect(crashes.reports.single.fatal, isTrue);
     expect(crashes.reports.single.error, contains('broken'));
+  });
+
+  test('a release prints only what may be in its log', () async {
+    final List<String> printed = <String>[];
+    final DebugPrintCallback printBefore = debugPrint;
+    debugPrint = (String? text, {int? wrapWidth}) => printed.add('$text');
+    addTearDown(() => debugPrint = printBefore);
+    FlutterError.onError = FlutterError.presentError;
+    await runZoned(
+      () async {
+        await start(isRelease: true, console: const ConsoleReporter.release());
+        FlutterError.reportError(
+          const FlutterErrorDetails(
+            exception: FormatException('12 Nile Street'),
+          ),
+        );
+      },
+      zoneSpecification: ZoneSpecification(
+        print: (_, _, _, String line) => printed.add(line),
+      ),
+    );
+    expect(printed.join(), contains('FormatException'));
+    expect(printed.join(), isNot(contains('Nile')));
   });
 
   test('a silent error, such as a photo offline, is not a crash', () async {

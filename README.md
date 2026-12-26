@@ -93,6 +93,7 @@ The [example](app_telemetry_firebase/example) shows all of this, with a button f
 - **Private data stays on the phone.**
   - Values with names like `email`, `password`, `token`, `phone`, `address` or `username` are left out.
   - Email addresses and login tokens are removed from all text.
+  - The console of a release follows the same rules, because a computer connected to the phone can read it.
   - Only errors of the program (`Error`) are sent with their text, and only its first line. Other exceptions are sent as their type and stack trace, because their text often repeats what failed. `describeError` may allow more for types the project knows; return `null` for all others.
 - **Each service can be switched.** `telemetry.setEnabled(analytics: false)` works while the app runs. The kit does not remember the choice; pass it to the start call the next time.
 
@@ -100,7 +101,7 @@ It cannot know that a person's name is in a free text. Keep such text out of eve
 
 ## Tests of a project
 
-`package:app_telemetry/testing.dart` has `RecordingAnalytics` for code that takes `Analytics`, and a recording sink for each service.
+`package:app_telemetry/testing.dart`, also as `package:app_telemetry_firebase/testing.dart`, has `RecordingAnalytics` for code that takes `Analytics`, and a recording sink for each service.
 
 ## Working on the kit
 
