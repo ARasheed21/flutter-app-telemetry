@@ -29,4 +29,4 @@
 - [x] 2. Recording sinks for tests (`package:app_telemetry/testing.dart`)
 - [x] 3. `startFirebaseTelemetry`, uncaught errors, `ScreenTracker` (`app_telemetry_firebase`)
 - [x] 4. Example app, README, CI
-- [ ] 5. Review, then tag `v0.1.0`
+- [x] 5. Review, then tag `v0.1.0`
