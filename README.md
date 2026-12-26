@@ -46,6 +46,8 @@ A project calls `Reporter` and `Analytics`. A service implements `CrashSink` or 
    }
    ```
 
+   Google Analytics needs `org.jetbrains.kotlin.android` 2.3 or newer in `android/settings.gradle.kts`. With 2.2 the build stops with "Module was compiled with an incompatible version of Kotlin".
+
 4. Copy the permission and the three `meta-data` entries from the [example's manifest](app_telemetry_firebase/example/android/app/src/main/AndroidManifest.xml). They need `xmlns:tools` in the first line. With them nothing is collected before the start call, and never an advertising id.
 
 5. Start it in `main()`:
