@@ -1,0 +1,20 @@
+name: app_remote_settings_firebase
+description: Settings and feature switches from Firebase Remote Config behind one small contract, started with one call.
+version: 0.3.0
+publish_to: none
+repository: https://github.com/ARasheed21/flutter-app-telemetry
+
+environment:
+  sdk: ^3.7.0
+  flutter: '>=3.29.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^5.1.0
+  firebase_remote_config: ^7.0.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

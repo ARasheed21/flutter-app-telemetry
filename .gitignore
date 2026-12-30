@@ -9,3 +9,4 @@ app_telemetry_firebase/pubspec.lock
 .idea/
 *.iml
 app_push_firebase/pubspec.lock
+app_remote_settings_firebase/pubspec.lock

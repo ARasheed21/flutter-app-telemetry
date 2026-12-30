@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_push_firebase/app_push_firebase.dart';
+import 'package:app_remote_settings_firebase/app_remote_settings_firebase.dart';
 import 'package:app_telemetry_firebase/app_telemetry_firebase.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +14,16 @@ final class ButtonTapped extends ExampleEvent {
   ButtonTapped(int times) : super('button_tapped', {'times': times});
 }
 
+/// The settings of this app. Create a parameter with the same name in Firebase
+/// to change one.
+abstract final class ExampleSettings {
+  static const TextSetting greeting = TextSetting(
+    'example_greeting',
+    builtIn: 'Hello from the app',
+    maxLength: 100,
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final Telemetry telemetry = await startFirebaseTelemetry(
@@ -20,15 +31,18 @@ Future<void> main() async {
     analytics: true,
   );
   final PushMessages push = await startFirebasePush();
-  runApp(ExampleApp(telemetry, push));
+  final RemoteSettings settings = await startFirebaseRemoteSettings();
+  runApp(ExampleApp(telemetry, push, settings));
 }
 
-/// One button for each kind of report, and one for push messages.
+/// One button for each kind of report, one for push messages, and a text from
+/// Firebase.
 class ExampleApp extends StatefulWidget {
-  const ExampleApp(this.telemetry, this.push, {super.key});
+  const ExampleApp(this.telemetry, this.push, this.settings, {super.key});
 
   final Telemetry telemetry;
   final PushMessages push;
+  final RemoteSettings settings;
 
   @override
   State<ExampleApp> createState() => _ExampleAppState();
@@ -38,7 +52,7 @@ class _ExampleAppState extends State<ExampleApp> {
   int _times = 0;
   bool _on = true;
   String _pushState = 'Off';
-  late final List<StreamSubscription<Object>> _subscriptions;
+  late final List<StreamSubscription<void>> _subscriptions;
 
   Telemetry get _telemetry => widget.telemetry;
 
@@ -48,16 +62,17 @@ class _ExampleAppState extends State<ExampleApp> {
     _telemetry.screen('/');
     final PushMessages push = widget.push;
     // A real app sends the address to its backend, and opens a page for a tap.
-    _subscriptions = <StreamSubscription<Object>>[
+    _subscriptions = <StreamSubscription<void>>[
       push.addresses.listen((String address) => _show('Address: $address')),
       push.arrived.listen((PushMessage m) => _show('Arrived: ${m.title}')),
       push.opened.listen((PushMessage m) => _show('Tapped: ${m.title}')),
+      widget.settings.changes.listen((_) => setState(() {})),
     ];
   }
 
   @override
   void dispose() {
-    for (final StreamSubscription<Object> subscription in _subscriptions) {
+    for (final StreamSubscription<void> subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
     super.dispose();
@@ -112,6 +127,10 @@ class _ExampleAppState extends State<ExampleApp> {
             title: const Text('Turn on push messages'),
             subtitle: SelectableText(_pushState),
             onTap: _turnOnPush,
+          ),
+          ListTile(
+            title: const Text('Text from Firebase'),
+            subtitle: Text(widget.settings.read(ExampleSettings.greeting)),
           ),
           ListTile(
             title: const Text('Crash'),
