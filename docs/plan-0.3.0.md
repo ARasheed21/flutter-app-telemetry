@@ -22,5 +22,5 @@
 - [x] 1. Settings, contract and rules (`app_remote_settings_firebase`)
 - [x] 2. `FixedRemoteSettings` for tests and development
 - [x] 3. Example app, README, changelogs, CI
-- [ ] 4. Android build on GitHub, review, then tag `v0.3.0`
+- [x] 4. Android build on GitHub, review, then tag `v0.3.0`
 - [ ] 5. In a real project: a change while the app is closed arrives at the next start, in spite of the 12 hours between two loads

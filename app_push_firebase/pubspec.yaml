@@ -1,6 +1,6 @@
 name: app_push_firebase
 description: Push messages through Firebase Cloud Messaging behind one small contract, started with one call.
-version: 0.3.0
+version: 0.3.1
 publish_to: none
 repository: https://github.com/ARasheed21/flutter-app-telemetry
 
