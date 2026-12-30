@@ -1,14 +1,15 @@
 # flutter-app-telemetry
 
-Crash reports, analytics and push messages for Flutter apps: set up once, used by every project through small contracts.
+Crash reports, analytics, push messages and remote settings for Flutter apps: set up once, used by every project through small contracts.
 
 | Package | What it is |
 | --- | --- |
 | `app_telemetry` | The contract and its rules, in pure Dart without dependencies |
 | `app_telemetry_firebase` | Firebase Crashlytics and Google Analytics behind it, started with one call |
 | `app_push_firebase` | Push messages through Firebase Cloud Messaging, started with one call |
+| `app_remote_settings_firebase` | Settings and feature switches through Firebase Remote Config, started with one call |
 
-Push and telemetry do not depend on each other. Take one of them, or both.
+Telemetry, push and remote settings do not depend on each other. Take what the project needs.
 
 With telemetry, a project calls `Reporter` and `Analytics`. A service implements `CrashSink` or `AnalyticsSink`. `Telemetry` connects the two, so another service never changes the code of a project.
 
@@ -22,7 +23,7 @@ With telemetry, a project calls `Reporter` and `Analytics`. A service implements
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_telemetry_firebase
-         ref: v0.2.0
+         ref: v0.3.0
    ```
 
 2. Create a Firebase project with Google Analytics, add the Android app and put its `google-services.json` into `android/app/`. In a public repository, keep it out of git.
@@ -99,7 +100,7 @@ The [example](app_telemetry_firebase/example) shows all of this, with a button f
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_push_firebase
-         ref: v0.2.0
+         ref: v0.3.0
    ```
 
 2. Do steps 2 and 3 of telemetry, if the project has not done them. Push alone needs only the plugin `com.google.gms.google-services`.
@@ -138,6 +139,52 @@ It guarantees that:
 
 All Firebase packages of an app share one `firebase_core`, and this package needs 5.1 or a later 5. If versions do not fit, `pub get` stops with an explanation.
 
+## Add remote settings to a project
+
+1. Add the package. It may use another `ref` than the others.
+
+   ```yaml
+   dependencies:
+     app_remote_settings_firebase:
+       git:
+         url: https://github.com/ARasheed21/flutter-app-telemetry
+         path: app_remote_settings_firebase
+         ref: v0.3.0
+   ```
+
+2. Do steps 2 and 3 of telemetry, if the project has not done them. Remote settings alone need only the plugin `com.google.gms.google-services`, and no Google Analytics.
+
+3. List the settings of the project, each with the value that counts without Firebase:
+
+   ```dart
+   abstract final class ShopSettings {
+     static const paymentsEnabled = FlagSetting('payments_enabled', builtIn: true);
+     static const minimumBuild = NumberSetting('minimum_build', builtIn: 0, min: 0);
+     static const notice = TextSetting('shop_notice', builtIn: '', maxLength: 200);
+   }
+   ```
+
+4. Start them in `main()`, and read them anywhere:
+
+   ```dart
+   final RemoteSettings settings = await startFirebaseRemoteSettings();
+
+   if (settings.read(ShopSettings.paymentsEnabled)) showPayButton();
+   settings.changes.listen((_) => rebuild());
+   ```
+
+5. To change a value, create a parameter with the same name in the Firebase console under Remote Config, and publish it.
+
+It guarantees that:
+
+- **The app never waits for new values.** It starts with those that the phone loaded last, also without a connection. New ones are loaded in the background, and a change that is published while the app is open arrives at once.
+- **A wrong value is not used.** The built-in one counts instead, and `onError` hears the name of the setting. Firebase itself would read a flag with the text `ture` as off.
+- **It does not disturb the app.** Nothing throws. Without Firebase, or when it does not start within three seconds, all settings have their built-in values.
+
+Everyone who has the app can read all values. Never put a key, a password or the address of a server there. A setting that changes the layout of a page is best read once, when the page opens.
+
+`FixedRemoteSettings` holds chosen values, for tests and for development builds without Firebase.
+
 ## What telemetry guarantees
 
 - **It does not disturb the app.** Nothing throws into the app or makes a tap wait. Without Firebase, the app starts after at most a few seconds and works.
@@ -159,5 +206,5 @@ It cannot know that a person's name is in a free text. Keep such text out of eve
 
 Run `tool/use_local.sh` once, so that the packages use each other from this folder. For a release:
 
-1. Set the new version in the three `pubspec.yaml` files, in the `ref` of `app_telemetry_firebase` and in this README. All packages share one version. Write in each `CHANGELOG.md` what changed for that package, or that nothing did.
-2. Merge, then tag that commit with the same version, such as `v0.2.0`.
+1. Set the new version in the four `pubspec.yaml` files, in the `ref` of `app_telemetry_firebase` and in this README. All packages share one version. Write in each `CHANGELOG.md` what changed for that package, or that nothing did.
+2. Merge, then tag that commit with the same version, such as `v0.3.0`.

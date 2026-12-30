@@ -26,10 +26,13 @@ jobs:
         working-directory: app_telemetry_firebase
       - run: flutter pub get && dart format --set-exit-if-changed --output=none . && dart analyze && flutter test
         working-directory: app_push_firebase
-      - name: A project can take push or telemetry without the other
+      - run: flutter pub get && dart format --set-exit-if-changed --output=none . && dart analyze && flutter test
+        working-directory: app_remote_settings_firebase
+      - name: A project can take telemetry, push or remote settings without the others
         run: |
-          if grep -E "^  (app_telemetry|firebase_analytics|firebase_crashlytics)" app_push_firebase/pubspec.lock; then exit 1; fi
-          if grep -E "^  (app_push|firebase_messaging)" app_telemetry_firebase/pubspec.lock; then exit 1; fi
+          if grep -E "^  (app_telemetry|firebase_analytics|firebase_crashlytics|app_remote|firebase_remote)" app_push_firebase/pubspec.lock; then exit 1; fi
+          if grep -E "^  (app_push|firebase_messaging|app_remote|firebase_remote)" app_telemetry_firebase/pubspec.lock; then exit 1; fi
+          if grep -E "^  (app_telemetry|app_push|firebase_analytics|firebase_crashlytics|firebase_messaging)" app_remote_settings_firebase/pubspec.lock; then exit 1; fi
       - run: flutter pub get && flutter test
         working-directory: app_telemetry_firebase/example
 

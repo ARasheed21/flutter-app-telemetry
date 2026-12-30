@@ -9,6 +9,8 @@ environment:
 dependencies:
   app_push_firebase:
     path: ../../app_push_firebase
+  app_remote_settings_firebase:
+    path: ../../app_remote_settings_firebase
   app_telemetry_firebase:
     path: ..
   flutter:
