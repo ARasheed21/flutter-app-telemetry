@@ -23,7 +23,7 @@ With telemetry, a project calls `Reporter` and `Analytics`. A service implements
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_telemetry_firebase
-         ref: v0.3.0
+         ref: v0.3.1
    ```
 
 2. Create a Firebase project with Google Analytics, add the Android app and put its `google-services.json` into `android/app/`. In a public repository, keep it out of git.
@@ -100,7 +100,7 @@ The [example](app_telemetry_firebase/example) shows all of this, with a button f
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_push_firebase
-         ref: v0.3.0
+         ref: v0.3.1
    ```
 
 2. Do steps 2 and 3 of telemetry, if the project has not done them. Push alone needs only the plugin `com.google.gms.google-services`.
@@ -149,7 +149,7 @@ All Firebase packages of an app share one `firebase_core`, and this package need
        git:
          url: https://github.com/ARasheed21/flutter-app-telemetry
          path: app_remote_settings_firebase
-         ref: v0.3.0
+         ref: v0.3.1
    ```
 
 2. Do steps 2 and 3 of telemetry, if the project has not done them. Remote settings alone need only the plugin `com.google.gms.google-services`, and no Google Analytics.
@@ -179,7 +179,7 @@ It guarantees that:
 
 - **The app never waits for new values.** It starts with those that the phone loaded last, also without a connection. New ones are loaded in the background, and a change that is published while the app is open arrives at once.
 - **A wrong value is not used.** The built-in one counts instead, and `onError` hears the name of the setting. Firebase itself would read a flag with the text `ture` as off.
-- **It does not disturb the app.** Nothing throws. Without Firebase, or when it does not start within three seconds, all settings have their built-in values.
+- **It does not disturb the app.** Nothing throws. Without Firebase all settings have their built-in values. When it needs more than three seconds, they have them until it is ready.
 
 Everyone who has the app can read all values. Never put a key, a password or the address of a server there. A setting that changes the layout of a page is best read once, when the page opens.
 
@@ -207,4 +207,4 @@ It cannot know that a person's name is in a free text. Keep such text out of eve
 Run `tool/use_local.sh` once, so that the packages use each other from this folder. For a release:
 
 1. Set the new version in the four `pubspec.yaml` files, in the `ref` of `app_telemetry_firebase` and in this README. All packages share one version. Write in each `CHANGELOG.md` what changed for that package, or that nothing did.
-2. Merge, then tag that commit with the same version, such as `v0.3.0`.
+2. Merge, then tag that commit with the same version, such as `v0.3.1`.

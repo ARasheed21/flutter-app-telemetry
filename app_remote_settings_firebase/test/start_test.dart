@@ -122,6 +122,39 @@ void main() {
     expect(errors, hasLength(1));
   });
 
+  test('a Firebase that starts too slowly still counts later', () async {
+    final Completer<SettingsService> connecting = Completer<SettingsService>();
+    service.loaded = <String, String>{'open': 'false'};
+    final RemoteSettings settings = await start(
+      connect: () => connecting.future,
+    );
+    expect(errors.single, isA<TimeoutException>());
+    expect(settings.read(open), isTrue);
+
+    int changes = 0;
+    settings.changes.listen((_) => changes++);
+    connecting.complete(service);
+    await pumpEventQueue();
+    expect(settings.read(open), isFalse);
+    expect(changes, 1);
+
+    service.publish(<String, String>{'open': 'true'});
+    await pumpEventQueue();
+    expect(settings.read(open), isTrue);
+    expect(changes, 2);
+  });
+
+  test('a Firebase that fails after a slow start is reported too', () async {
+    final Completer<SettingsService> connecting = Completer<SettingsService>();
+    final RemoteSettings settings = await start(
+      connect: () => connecting.future,
+    );
+    connecting.completeError(StateError('no Firebase'));
+    await pumpEventQueue();
+    expect(errors, hasLength(2));
+    expect(settings.read(open), isTrue);
+  });
+
   for (final (String why, Future<SettingsService> Function() connect)
       in <(String, Future<SettingsService> Function())>[
         ('fails', () async => throw StateError('no Firebase')),
